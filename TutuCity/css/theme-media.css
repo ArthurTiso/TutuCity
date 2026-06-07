@@ -1,0 +1,33 @@
+/* Theme overrides for media pages */
+:root {
+  --bg: #c98040;
+  --text: #222222;
+  --accent: #812a47;
+  --gradientTop: #d69359;
+  --gradientBottom: #664f41;
+  --border: #e1b7b7;
+}
+
+body {
+  background-color: var(--gradientTop);
+  background-image: url(https://files.catbox.moe/zwc8i7.png);
+  background-size: cover;
+}
+
+header {
+  background: linear-gradient(180deg, #db8b49, #ffece6);
+}
+
+.container {
+  background-image: url(https://files.catbox.moe/zwc8i7.png); /* let theme control background */
+}
+
+/* example tweaks for cards */
+.media-card {
+  border-color: var(--border);
+}
+
+.media-tooltip {
+  background: linear-gradient(#fffaf6, #fff1ee);
+  color: var(--text);
+}

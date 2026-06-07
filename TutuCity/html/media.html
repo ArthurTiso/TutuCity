@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>TutuCity Medias</title>
+	<link href="/css/cyanobacteria.css" rel="stylesheet" type="text/css" media="all">
+	<link href="/css/theme-media.css" rel="stylesheet" type="text/css" media="all">
+	<style>
+		.media-page {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 1px;
+		}
+
+		.media-sidebar {
+			flex: 1 1 18%;
+			min-width: 180px;
+		}
+
+		.media-main {
+			flex: 1 1 78%;
+			min-width: 280px;
+		}
+
+		.filter-box {
+			padding: 10px;
+			border: 2px ridge var(--border);
+			border-radius: 5px;
+			background: linear-gradient(var(--gradientTop), var(--gradientBottom));
+		}
+
+		.filter-box h2 {
+			margin: 0 0 10px;
+			font-size: 1.2rem;
+			text-align: left;
+		}
+
+		.filter-item {
+			display: flex;
+			align-items: center;
+			margin-bottom: 0.85rem;
+		}
+
+		.filter-item label {
+			margin-left: 0.6rem;
+			font-size: 0.95rem;
+		}
+
+		.media-grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+			gap: 5px;
+		}
+
+		.media-card {
+			border: 2px ridge var(--border);
+			border-radius: 12px;
+			background: linear-gradient(var(--gradientTop), var(--gradientBottom));
+			overflow: hidden;
+			cursor: pointer;
+			position: relative;
+			min-height: 0;
+			display: flex;
+			flex-direction: column;
+		}
+
+		.media-card img {
+			width: 100%;
+			height: 250px;
+			object-fit: cover;
+			object-position: center center;
+			display: block;
+		}
+
+		.media-card .info {
+			padding: 8px;
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			justify-content: space-between;
+		}
+
+		.media-card h3 {
+			font-size: 1rem;
+			margin: 0 0 6px 0;
+		}
+
+		.media-card p {
+			font-size: 0.9rem;
+			margin: 0;
+			line-height: 1.3;
+		}
+
+		.media-tooltip {
+			position: fixed;
+			pointer-events: none;
+			z-index: 2000;
+			max-width: 250px;
+			padding: 10px;
+			border: 2px ridge var(--border);
+			border-radius: 8px;
+			background: linear-gradient(var(--gradientTop), var(--gradientBottom));
+			color: var(--text);
+			box-shadow: 0 0 15px rgba(0,0,0,0.18);
+			opacity: 0;
+			transform: translateY(6px);
+			transition: opacity 0.16s ease, transform 0.16s ease;
+		}
+
+		.media-tooltip.visible {
+			opacity: 1;
+			transform: translateY(0);
+		}
+
+		.media-tooltip strong {
+			display: block;
+			margin-bottom: 6px;
+		}
+
+		.media-tooltip .grade {
+			display: block;
+			margin-top: 6px;
+			font-weight: bold;
+			color: var(--accent);
+		}
+
+		.no-results {
+			padding: 20px;
+			text-align: center;
+			color: var(--text);
+		}
+
+		@media (max-width: 840px) {
+			.media-sidebar, .media-main {
+				flex: 1 1 100%;
+			}
+		}
+
+		/* simple top-left back button */
+		.back-button {
+			position: fixed;
+			top: 1rem;
+			left: 1rem;
+			z-index: 1200;
+			display: inline-flex;
+			align-items: center;
+			padding: 6px 10px;
+			border: 2px ridge var(--border);
+			border-radius: 6px;
+			background: linear-gradient(var(--gradientTop), var(--gradientBottom));
+			color: var(--text);
+			text-decoration: none;
+			font-weight: bold;
+		}
+
+		@media (max-width: 520px) {
+			.back-button { top: 0.6rem; left: 0.6rem; padding: 5px 8px; }
+		}
+	</style>
+</head>
+
+<body>
+	<a class="back-button" href="template.html" title="Back to home">Home</a>
+	<div class="container">
+		<header>
+			<span>Midias do Tutu</span>
+		</header>
+
+		<div class="media-page full">
+			<aside class="media-sidebar">
+				<div class="filter-box">
+					<h2>Media Reviews</h2>
+					<div class="filter-item">
+						<input type="checkbox" id="filter-movie" value="movie" checked>
+						<label for="filter-movie">Movie</label>
+					</div>
+					<div class="filter-item">
+						<input type="checkbox" id="filter-anime" value="anime" checked>
+						<label for="filter-anime">Anime</label>
+					</div>
+					<div class="filter-item">
+						<input type="checkbox" id="filter-games" value="game" checked>
+						<label for="filter-games">Games</label>
+					</div>
+					<div class="filter-item">
+						<input type="checkbox" id="filter-books" value="book" checked>
+						<label for="filter-books">Books</label>
+					</div>
+					<div class="filter-item">
+						<input type="checkbox" id="filter-others" value="other" checked>
+						<label for="filter-others">Others</label>
+					</div>
+				</div>
+			</aside>
+
+			<section class="media-main">
+				<div class="media-grid" id="mediaGrid"></div>
+				<div class="no-results" id="noResults" style="display:none;">No media matches the selected filters.</div>
+			</section>
+		</div>
+	</div>
+
+	<script>
+		const checkboxes = document.querySelectorAll('.filter-box input[type=checkbox]');
+		const mediaGrid = document.getElementById('mediaGrid');
+		let cards = [];
+		const noResults = document.getElementById('noResults');
+
+		function updateFilter() {
+			const selected = Array.from(checkboxes)
+				.filter(checkbox => checkbox.checked)
+				.map(checkbox => checkbox.value);
+
+			let visibleCount = 0;
+			cards.forEach(card => {
+				const category = card.dataset.category;
+				const show = selected.length === 0 || selected.includes(category);
+				card.style.display = show ? 'flex' : 'none';
+				if (show) visibleCount += 1;
+			});
+
+			noResults.style.display = visibleCount === 0 ? 'block' : 'none';
+		}
+
+		checkboxes.forEach(checkbox => checkbox.addEventListener('change', updateFilter));
+
+		const tooltip = document.createElement('div');
+		tooltip.className = 'media-tooltip';
+		document.body.appendChild(tooltip);
+
+		function showTooltip(card, event) {
+			const title = card.querySelector('h3')?.textContent || 'Details';
+			const review = card.dataset.review || 'No review yet.';
+			const grade = card.dataset.grade ? `Grade: ${card.dataset.grade}` : '';
+			tooltip.innerHTML = `<strong>${title}</strong><div>${review}</div><div class="grade">${grade}</div>`;
+			tooltip.style.top = `${event.clientY + 12}px`;
+			tooltip.style.left = `${event.clientX + 12}px`;
+			tooltip.classList.add('visible');
+		}
+
+		function moveTooltip(event) {
+			tooltip.style.top = `${event.clientY + 12}px`;
+			tooltip.style.left = `${event.clientX + 12}px`;
+		}
+
+		function hideTooltip() {
+			tooltip.classList.remove('visible');
+		}
+
+		function setupCard(card) {
+			card.addEventListener('mouseenter', event => showTooltip(card, event));
+			card.addEventListener('mousemove', moveTooltip);
+			card.addEventListener('mouseleave', hideTooltip);
+		}
+
+		function initCards() {
+			cards = Array.from(document.querySelectorAll('.media-card'));
+			cards.forEach(setupCard);
+			updateFilter();
+		}
+
+		async function loadMediaItems() {
+			try {
+				const response = await fetch('media-items.html');
+				const html = await response.text();
+				mediaGrid.innerHTML = html;
+				initCards();
+			} catch (error) {
+				mediaGrid.innerHTML = '<p>Unable to load media items.</p>';
+				console.error('Failed to load media items:', error);
+			}
+		}
+
+		loadMediaItems();
+	</script>
+</body>
+</html>
